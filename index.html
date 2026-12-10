@@ -722,7 +722,7 @@ input[type=range]{accent-color:var(--acc)}
 })(window);
 </script>
 <script>
-/* Cutline: browser video editor. Live text and maps fill in with each viewer's own info on the exported website. */
+/* Cutline: browser video editor. Live text and maps fill in with each viewer's own info on the page your link opens. */
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -749,6 +749,7 @@ const DEF_P = { x: 0, y: 0, scale: 100, rot: 0, opacity: 100, push: 0, fit: 'con
 const DEF_T = { text: 'Your title', font: 'Manrope', size: 72, weight: 800, italic: false, color: '#ffffff', stroke: '#000000', strokeW: 0, bg: '#000000', bgA: 0, align: 'center', shadow: 45, glow: 0, anim: 'pop' };
 const FONTS = ['Manrope', 'Anton', 'Bebas Neue', 'Playfair Display', 'Permanent Marker', 'Creepster', 'Pacifico', 'JetBrains Mono'];
 const TEXT_PRESETS = [
+  { n: 'Plain text', d: 'White, no animation', t: { text: 'Text', font: 'Manrope', size: 60, weight: 600, shadow: 0, anim: 'none' } },
   { n: 'Title', d: 'Big, centered, pops in', t: { text: 'Big title', size: 104 } },
   { n: 'Lower third', d: 'Name strap, bottom left', t: { text: 'Alex Rivera\nDirector', size: 40, weight: 700, align: 'left', bgA: 75, bg: '#111111', anim: 'slide' }, p: { x: -24, y: 33 } },
   { n: 'Subtitle', d: 'Caption on a dark band', t: { text: 'Subtitle line', size: 38, weight: 600, bgA: 55, anim: 'fade' }, p: { y: 38 } },
@@ -769,16 +770,13 @@ const LOOKS = [
 ];
 const COLOR_KEYS = ['bright', 'contrast', 'sat', 'hue', 'blur', 'gray', 'sepia', 'invert', 'vignette', 'grain'];
 const TRANS = [['none', 'None'], ['fade', 'Fade'], ['wipe', 'Wipe'], ['slide', 'Slide'], ['slideup', 'Rise'], ['zoom', 'Zoom'], ['blur', 'Blur'], ['spin', 'Spin'], ['flash', 'Flash']];
+/* live text starts plain: white, regular font, no animation. Style it in the inspector like any text. */
+const PLAIN_T = { font: 'Manrope', size: 60, weight: 600, italic: false, color: '#ffffff', strokeW: 0, bgA: 0, shadow: 0, glow: 0, align: 'center', anim: 'none' };
 const LIVE_PRESETS = [
-  { n: 'Battery', d: 'Big battery percentage', t: { text: '{battery}%', font: 'Anton', size: 150, weight: 400, color: '#3ddc84', strokeW: 4, anim: 'pop' } },
-  { n: 'Battery warning', d: 'Your battery is at …', t: { text: 'Your battery is at {battery}%', size: 58, anim: 'type', font: 'JetBrains Mono', weight: 700 } },
-  { n: 'Exact address', d: 'Street and house number', t: { text: '{address}', size: 64, weight: 800, bgA: 70, bg: '#000000', anim: 'slide' }, p: { y: 32 } },
-  { n: 'City and country', d: 'Hello from …', t: { text: 'Hello from {city}, {country}', size: 66, anim: 'fade' } },
-  { n: 'Coordinates', d: 'GPS numbers, typed out', t: { text: '{coords}', font: 'JetBrains Mono', size: 52, weight: 700, color: '#ff3b30', anim: 'type' } },
-  { n: 'Time', d: 'It\'s … on a …', t: { text: 'It\'s {time} on a {day}', size: 70, anim: 'drop' } },
-  { n: 'Device', d: 'Watching on a … in …', t: { text: 'Watching on a {device} in {browser}', size: 52, anim: 'glitch', weight: 800 } },
-  { n: 'Horror reveal', d: 'Red, flickering address', t: { text: 'I KNOW YOU\'RE AT\n{address}', font: 'Creepster', size: 96, weight: 400, color: '#d10f0f', shadow: 85, anim: 'flicker' } }
-];
+  ['Battery', '{battery}%'], ['Battery sentence', 'Your battery is at {battery}%'], ['Charging', '{charging}'],
+  ['Exact address', '{address}'], ['Street', '{street}'], ['City and country', '{city}, {country}'], ['Coordinates', '{coords}'],
+  ['Time', '{time}'], ['Day and date', '{day}, {date}'], ['Device', '{device}'], ['Browser', '{browser}']
+].map(([n, text]) => ({ n, d: text, t: { ...PLAIN_T, text } }));
 
 /* ---------- state ---------- */
 const defTracks = () => [{ id: 'T1', kind: 't', name: 'Text 1' }, { id: 'V2', kind: 'v', name: 'Video 2' }, { id: 'V1', kind: 'v', name: 'Video 1' }, { id: 'A1', kind: 'a', name: 'Audio 1' }, { id: 'A2', kind: 'a', name: 'Audio 2' }];
@@ -964,7 +962,7 @@ async function makeSample() {
 /* ---------- clip operations & undo ---------- */
 function newClip(m, trackId, t) { return { id: uid(), kind: m.kind, mediaId: m.id, track: trackId, start: Math.max(0, t), in: 0, dur: m.kind === 'image' ? 4 : (m.dur || 5), p: { ...DEF_P } }; }
 function newText(trackId, t, pr) { return { id: uid(), kind: 'text', track: trackId, start: Math.max(0, t), in: 0, dur: 3, p: { ...DEF_P, ...(pr && pr.p || {}) }, tx: { ...DEF_T, ...(pr && pr.t || {}) } }; }
-function newMap(trackId, t) { return { id: uid(), kind: 'map', track: trackId, start: Math.max(0, t), in: 0, dur: 4, p: { ...DEF_P, tin: 'zoom', tind: 0.5, tout: 'fade', toutd: 0.4 }, mp: { ...CL.DEF_MAP } }; }
+function newMap(trackId, t) { return { id: uid(), kind: 'map', track: trackId, start: Math.max(0, t), in: 0, dur: 4, p: { ...DEF_P }, mp: { ...CL.DEF_MAP } }; }
 const clone = c => JSON.parse(JSON.stringify(c));
 function splitClip(c, t) {
   if (t <= c.start + 1e-3 || t >= c.start + c.dur - 1e-3) return null;
@@ -1293,6 +1291,18 @@ function hitAt(x, y) {
   return pick(vis.filter(c => c.kind === 'text' || c.kind === 'map')) || pick(vis.filter(c => c.kind !== 'text' && c.kind !== 'map'));
 }
 let pv = null;
+const dispScale = () => { const r = cv.getBoundingClientRect(); return Math.min(r.width / cv.width, r.height / cv.height) || 1; };
+function corners(b) {
+  const a = b.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => { const x = sx * b.w / 2, y = sy * b.h / 2; return [b.cx + x * ca - y * sa, b.cy + x * sa + y * ca, sx * sy]; });
+}
+/* the selected clip's corner handle under the pointer, if any */
+function handleAt(x, y) {
+  const c = selClip(); if (!c || S.t < c.start || S.t >= c.start + c.dur || track(c.track).lock) return null;
+  const b = boxOf(c); if (!b) return null;
+  const r = 12 / dispScale(), h = corners(b).find(p => Math.hypot(p[0] - x, p[1] - y) <= r);
+  return h ? { c, b, diag: h[2] } : null;
+}
 function drawGuides() {
   const c = selClip(); if (!c || S.t < c.start || S.t >= c.start + c.dur || (track(c.track) || {}).hide) return;
   const b = boxOf(c); if (!b) return;
@@ -1307,11 +1317,20 @@ function drawGuides() {
   ctx.lineWidth = 2 * k; ctx.setLineDash([9 * k, 6 * k]);
   ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
   ctx.lineDashOffset = 9 * k; ctx.strokeStyle = '#fff'; ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
+  /* corner handles: drag one to resize */
+  const hs = 11 / dispScale(); ctx.setLineDash([]); ctx.lineWidth = 1.5 / dispScale();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#ff4f5e'; ctx.fillRect(sx * b.w / 2 - hs / 2, sy * b.h / 2 - hs / 2, hs, hs); ctx.strokeRect(sx * b.w / 2 - hs / 2, sy * b.h / 2 - hs / 2, hs, hs); }
   ctx.restore();
 }
 cv.addEventListener('pointerdown', e => {
   if (e.button !== 0 || EXP) return;
-  const [x, y, s] = cvPoint(e), c = hitAt(x, y);
+  const [x, y, s] = cvPoint(e), hd = handleAt(x, y);
+  if (hd) {
+    if (S.playing) pause();
+    pv = { mode: 'size', id: hd.c.id, cx: hd.b.cx, cy: hd.b.cy, d0: Math.max(4, Math.hypot(x - hd.b.cx, y - hd.b.cy)), sc0: hd.c.p.scale, before: stateStr(), moved: true, x0: e.clientX, y0: e.clientY };
+    cv.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
+  const c = hitAt(x, y);
   if (!c) { if (S.sel.size) { S.sel.clear(); renderSel(); renderInsp(); } return; }
   if (S.playing) pause();
   if (!S.sel.has(c.id) || S.sel.size > 1) { S.sel = new Set([c.id]); renderSel(); renderInsp(); }
@@ -1319,8 +1338,13 @@ cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); e.preventDefault(); dirty = true;
 });
 cv.addEventListener('pointermove', e => {
-  if (!pv) { if (!EXP) { const [x, y] = cvPoint(e); cv.style.cursor = hitAt(x, y) ? 'move' : ''; } return; }
+  if (!pv) { if (!EXP) { const [x, y] = cvPoint(e), hd = handleAt(x, y); cv.style.cursor = hd ? (hd.diag > 0 ? 'nwse-resize' : 'nesw-resize') : hitAt(x, y) ? 'move' : ''; } return; }
   const c = clip(pv.id); if (!c) return;
+  if (pv.mode === 'size') {
+    const [x, y] = cvPoint(e);
+    c.p.scale = clamp(Math.round(pv.sc0 * Math.hypot(x - pv.cx, y - pv.cy) / pv.d0), 10, 400);
+    dirty = true; return;
+  }
   if (!pv.moved && Math.hypot(e.clientX - pv.x0, e.clientY - pv.y0) < 3) return;
   pv.moved = true;
   let nx = pv.px + (e.clientX - pv.x0) / pv.s / cv.width * 100, ny = pv.py + (e.clientY - pv.y0) / pv.s / cv.height * 100;
@@ -1534,14 +1558,14 @@ let lastCaret = null;
 function renderStaticTabs() {
   $('#tab-text').innerHTML = `<p class="hint">Click to add a text clip at the playhead. Edit the words, font and color in the inspector, and drag it on the video to move it.</p><div class="plist">${TEXT_PRESETS.map((p, i) =>
     `<button class="pc" type="button" data-tp="${i}"><b style="font-family:'${p.t.font || 'Manrope'}';${p.t.color ? 'color:' + p.t.color : ''}">${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}</div>`;
-  $('#tab-live').innerHTML = `<p class="hint">Live text shows <b>each viewer's own</b> battery, address, time and more when they watch your website. Here you see your own. Style and animate it like any text.</p>
+  $('#tab-live').innerHTML = `<p class="hint">Live text shows <b>each viewer's own</b> battery, address, time and more when they open your link. Here you see your own. It starts as plain text: drag it to move, drag a corner to resize, and pick a font, color and animation on the right.</p>
     <button class="pc map" type="button" data-map="1"><b>Map with an arrow</b><span>A Google Maps view of where the viewer is, with a pin, an arrow and their address</span></button>
     <div class="plist" style="margin-top:8px">${LIVE_PRESETS.map((p, i) =>
     `<button class="pc" type="button" data-lp="${i}"><b style="font-family:'${p.t.font || 'Manrope'}';${p.t.color ? 'color:' + p.t.color : ''}">${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}</div>
     <h4 class="lh">Put it in any text</h4><p class="hint">Click one to add it to the selected text. Typing it works too.</p>
     <div class="tokens">${CL.TOKENS.map(([k, n]) => `<button type="button" class="tok" data-tok="{${k}}" title="${esc(n)}">{${k}}</button>`).join('')}</div>
     <h4 class="lh">Your preview</h4><p class="hint" id="locMsg"></p>
-    <p class="note">On the website, location only appears if the viewer taps Allow when their browser asks; until then it shows the city from their time zone. Battery works in Chrome, Edge and on Android, not on iPhone, Safari or Firefox (those show ??). Nothing about viewers is ever sent to you.</p>`;
+    <p class="note">On your link, location only appears if the viewer taps Allow when their browser asks; until then it shows the city from their time zone. Battery works in Chrome, Edge and on Android, not on iPhone, Safari or Firefox (those show ??). Nothing about viewers is ever sent to you.</p>`;
   renderLiveMsg();
   const css = p => [p.bright && `brightness(${p.bright}%)`, p.contrast && `contrast(${p.contrast}%)`, p.sat && `saturate(${p.sat}%)`, p.gray && `grayscale(${p.gray}%)`, p.sepia && `sepia(${p.sepia}%)`, p.invert && `invert(${p.invert}%)`, p.blur && `blur(${p.blur}px)`].filter(Boolean).join(' ') || 'none';
   $('#tab-looks').innerHTML = `<p class="hint">Select one or more video or image clips, then pick a look. Fine-tune it under Color in the inspector.</p><div class="lgrid">${LOOKS.map((l, i) =>
@@ -1617,7 +1641,7 @@ function renderInsp() {
     ${col('tx', 'bg', 'Box')}${rng('tx', 'bgA', 'Box opacity', 0, 100, 1)}${rng('tx', 'shadow', 'Shadow', 0, 100, 1)}${rng('tx', 'glow', 'Glow', 0, 100, 1)}
     ${sel('tx', 'anim', 'Animation', CL.ANIMS)}</div>`;
   if (c.kind === 'map') h += `<div class="sec"><h4>Map <button type="button" data-mreset="1">Reset</button></h4>
-    <p class="hint">On the website this is a real Google map centered on where the viewer is, with a pin. Here you see a stand-in.</p>
+    <p class="hint">On your link this is a real Google map centered on where the viewer is, with a pin. Here you see a stand-in.</p>
     ${sel('m', 'style', 'Map type', [['k', 'Satellite'], ['m', 'Street map']])}${rng('m', 'zoom', 'Zoom', 4, 20, 1)}
     ${rng('m', 'w', 'Width', 10, 100, 1)}${rng('m', 'h', 'Height', 10, 100, 1)}${rng('m', 'radius', 'Corners', 0, 400, 1)}
     ${rng('m', 'border', 'Border', 0, 20, 0.5)}${col('m', 'borderColor', 'Border color')}
@@ -1774,7 +1798,7 @@ function openExport(web) {
     return;
   }
   modal(`<h2>Export video</h2><p>Renders the whole timeline (${tc(projEnd())}) at ${RES[S.res][2]} as ${ext.toUpperCase()} with sound. It records in real time, so it takes as long as the video. Keep this tab in front.</p>
-    ${live ? `<p class="mut">A video file can't change per viewer, so live text shows your own info and the map shows the stand-in. Use <b>Make website</b> for the real thing.</p>` : ''}
+    ${live ? `<p class="mut">A video file can't change per viewer, so live text shows your own info and the map shows the stand-in. Use <b>Make link</b> for the real thing.</p>` : ''}
     <label>Quality<select class="sel" id="exQ"><option value="4000000">Standard · smaller file</option><option value="8000000" selected>High</option><option value="16000000">Best · bigger file</option></select></label>
     <div class="bar" id="exBar" hidden><i></i></div><p class="mut" id="exMsg" hidden></p>
     <div class="row2"><button class="btn ghost" data-m="close" type="button">Cancel</button><button class="btn acc" id="exGo" type="button">Start export</button></div>`);
