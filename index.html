@@ -1927,7 +1927,8 @@ async function publishVideo(blob, E) {
   const cfg = ghCfg(); if (!cfg) return connectGitHub(() => publishVideo(blob, E));
   if (blob.size > 95 * 1048576) return modal(`<h2>That video is too big</h2><p>It's ${(blob.size / 1048576).toFixed(0)} MB and GitHub takes files up to 95 MB. Make it again at Standard quality, or trim it.</p><div class="row2"><button class="btn" data-m="close" type="button">OK</button></div>`);
   const b = modal(`<h2>Putting your video online…</h2><p id="pubMsg"></p><div class="bar"><i id="pubBar"></i></div><p class="mut">Keep this tab open until it's done.</p>`);
-  const step = (t, p) => { const m = $('#pubMsg'), bar = $('#pubBar'); if (m) m.textContent = t; if (bar) bar.style.width = p + '%'; };
+  let stage = 'starting';
+  const step = (t, p) => { stage = t.replace(/…$/, '').toLowerCase(); const m = $('#pubMsg'), bar = $('#pubBar'); if (m) m.textContent = t; if (bar) bar.style.width = p + '%'; };
   try {
     const id = (uid() + uid()).replace(/[^a-z0-9]/g, '').slice(0, 10), [W, H] = RES[S.res];
     const clips = drawOrder().filter(c => CL.isLive(c)).map(c => c.kind === 'map' ? { kind: 'map', start: c.start, dur: c.dur, p: c.p, mp: c.mp } : { kind: 'text', start: c.start, dur: c.dur, p: c.p, tx: c.tx });
@@ -1955,8 +1956,8 @@ async function publishVideo(blob, E) {
     setTimeout(poll, 8000);
   } catch (e) {
     if (e.status === 401) localStorage.removeItem(GH_KEY);
-    b.innerHTML = `<h2>Couldn't make the link</h2><p>${esc(e.status === 401 ? 'GitHub no longer accepts the saved token. Connect again with a new one.' : e.status === 403 || e.status === 404 ? 'The token isn\'t allowed to add files to ' + cfg.repo + '. Make sure it has Contents: Read and write for that repository.' : (e.message || 'Something went wrong.'))}</p>
-      <div class="row2"><button class="btn ghost" data-m="close" type="button">Close</button>${e.status === 401 ? '<button class="btn acc" type="button" id="reconn">Connect again</button>' : '<button class="btn acc" type="button" id="retry">Try again</button>'}</div>`;
+    b.innerHTML = `<h2>Couldn't make the link</h2><p>${esc(e.status === 401 ? 'GitHub no longer accepts the saved token. Connect again with a new one.' : e.status === 403 || e.status === 404 ? 'The token isn\'t allowed to add files to ' + cfg.repo + '. Make a new token with cutline ticked under Only select repositories and Contents set to Read and write.' : 'Something went wrong while ' + (stage || 'uploading') + '.')}</p><p class="mut">GitHub said: ${esc((e.status ? e.status + ' · ' : '') + (e.message || String(e)))}</p>
+      <div class="row2"><button class="btn ghost" data-m="close" type="button">Close</button>${[401, 403, 404].includes(e.status) ? '<button class="btn acc" type="button" id="reconn">Use a new token</button>' : '<button class="btn acc" type="button" id="retry">Try again</button>'}</div>`;
     const rc = $('#reconn'), rt = $('#retry');
     if (rc) rc.onclick = () => connectGitHub(() => publishVideo(blob, E));
     if (rt) rt.onclick = () => publishVideo(blob, E);
