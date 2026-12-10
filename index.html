@@ -641,16 +641,15 @@ input[type=range]{accent-color:var(--acc)}
         var c = M.c, near = t >= c.start - 8 && t < c.start + c.dur;
         if (!M.el) { if (near) buildMap(M); else return; }
         var on = t >= c.start && t < c.start + c.dur, s = M.el.style;
-        if (!on) { s.visibility = 'hidden'; return; }
-        var g = mapGeom(c, t, W, H), k = H / 720;
-        if (g.a <= 0.005) { s.visibility = 'hidden'; return; }
-        var w = g.w * scale, h = g.h * scale;
-        s.visibility = 'visible'; s.opacity = Math.min(1, g.a);
+        var g = mapGeom(c, t, W, H), k = H / 720, w = g.w * scale, h = g.h * scale;
+        /* sized even while hidden: the map lays itself out at the size it loads with */
         s.left = ((g.cx - g.w / 2) * scale) + 'px'; s.top = ((g.cy - g.h / 2) * scale) + 'px'; s.width = w + 'px'; s.height = h + 'px';
+        var f = M.el.firstChild; f.style.left = -CROP + 'px'; f.style.top = -CROP + 'px'; f.style.width = (w + CROP * 2) + 'px'; f.style.height = (h + CROP * 2) + 'px';
+        if (!on || g.a <= 0.005) { s.visibility = 'hidden'; return; }
+        s.visibility = 'visible'; s.opacity = Math.min(1, g.a);
         s.borderRadius = (c.mp.radius * k * scale) + 'px';
         s.transform = 'translate(' + (g.dx * scale) + 'px,' + (g.dy * scale) + 'px) rotate(' + g.rot + 'deg) scale(' + g.sc + ')';
         s.filter = g.blur > 0.2 ? 'blur(' + (g.blur * k * scale).toFixed(1) + 'px)' : 'none';
-        var f = M.el.firstChild; f.style.left = -CROP + 'px'; f.style.top = -CROP + 'px'; f.style.width = (w + CROP * 2) + 'px'; f.style.height = (h + CROP * 2) + 'px';
       });
     }
     function frame() {
