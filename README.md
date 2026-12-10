@@ -1,22 +1,23 @@
 # Cutline
 
-A video editor that runs entirely in the browser, in one HTML file (`index.html`).
+A video editor that runs in your browser: a multi-track timeline, titles, color looks, transitions, audio, and MP4 export.
 
-- Multi-track timeline: cut, trim, split, ripple delete, duplicate, markers, snapping, undo/redo
-- Titles, color looks and sliders, film grain, vignette, slow push-in, 8 transitions
-- Speed, volume, audio fades, detach audio
-- Export to MP4 or WebM with sound
-- **Link Studio**: add timed tricks (text pop-ups, jumpscare, battery / time / device reveals,
-  a location reveal with a satellite map, ask-their-name, fake notifications, spoken lines,
-  glitch, shake, zoom, slow-mo, confetti, link buttons), then **Download website** to get one
-  `.html` file with the video and tricks built in
+**Open it:** https://ijettno.com/cutline/
 
-Your projects are saved only in your own browser. Battery, time, device and location are read on
-the viewer's device and only shown on their screen; location appears only if the viewer allows it.
+## Live text and maps
 
-## Share a video with tricks
+In the **Live** tab you can add text that fills in with each viewer's own info when they watch your link:
+`{battery}`, `{charging}`, `{time}`, `{day}`, `{date}`, `{address}`, `{street}`, `{city}`, `{region}`, `{country}`, `{postcode}`, `{coords}`, `{device}`, `{browser}`, `{timezone}`.
+Type them into any text clip, then style and animate it like normal text.
 
-1. In Cutline, export your edit, open **Make a link**, add tricks, and press **Download website**.
-2. Rename the file to `index.html` and put it in its own GitHub repository (or drag it onto
-   Netlify Drop).
-3. In the repository: Settings → Pages → Deploy from branch → `main` / root. Send the link.
+**Map with an arrow** adds a Google Maps view of where the viewer is, with a pin, a bouncing arrow and a label.
+
+Viewer info is read on the viewer's own device and only shown on their screen. Nothing is sent to the person who made the video.
+Location only appears if the viewer taps Allow when their browser asks; until then it uses the city from their time zone.
+To name the street, the viewer's coordinates go to OpenStreetMap's address lookup, and the map is a Google Maps embed.
+
+## Making a link
+
+Click **Make link**. The first time, connect GitHub with a fine-grained token that has **Contents: Read and write** on this repository.
+Cutline renders the video, uploads it to `v/`, and gives you a link like `https://ijettno.com/cutline/watch?v=abc123`.
+`watch.html` is the plain video page those links open.

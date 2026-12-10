@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video</title>
+<meta property="og:type" content="video.other"><meta property="og:title" content="Video"><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;family=Anton&amp;family=Bebas+Neue&amp;family=Creepster&amp;family=Pacifico&amp;family=Permanent+Marker&amp;family=Playfair+Display:wght@700;900&amp;display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b1b1d;color:#e8e8ea;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}.vw{position:fixed;inset:0;display:flex;flex-direction:column}.vw-top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;background:linear-gradient(#000a,#0000);position:relative;z-index:3}.vw-ic{width:22px;height:22px;flex:none;fill:#e8e8ea;opacity:.9}.vw-name{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vw-main{flex:1;min-height:0;display:grid;place-items:center;padding:0 24px 28px}.vw-stage{position:relative;background:#000;overflow:hidden;box-shadow:0 10px 40px #0008}.vw-stage video,.vw-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vw-stage canvas{pointer-events:none;z-index:2}.vw-maps{position:absolute;inset:0;pointer-events:none;z-index:1}.vw-map{position:absolute;overflow:hidden;visibility:hidden;transform-origin:50% 50%;background:#ddd}.vw-map iframe{position:absolute;border:0;pointer-events:none}.vw-big{position:absolute;left:50%;top:50%;z-index:4;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}.vw-big:hover{background:#000c;transform:scale(1.06)}.vw-big svg{width:34px;height:34px;fill:#fff;margin-left:4px}.vw-ctl{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:26px 12px 8px;background:linear-gradient(#0000,#000b);transition:opacity .25s}.vw-stage.idle .vw-ctl{opacity:0}.vw-stage.idle{cursor:none}.vw-ctl button{width:36px;height:36px;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0}.vw-ctl button:hover{background:#fff2}.vw-ctl svg{width:22px;height:22px;fill:#fff}.vw-t{font-size:13px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}.vw-seek{flex:1;accent-color:#fff;height:4px;cursor:pointer}.vw-stage:fullscreen{width:100%!important;height:100%!important;box-shadow:none}</style></head><body>
+<script>
+/* Cutline live layer, shared by the editor and the exported website.
+   Live text ({battery}, {address}, {time}…) and the map are filled in on the viewer's own device and only drawn
+   on their screen. Nothing is sent to the person who made the video. To name the street, the viewer's coordinates
+   go to OpenStreetMap's address lookup, and the map itself is a Google Maps embed. */
+(function (G) {
+  'use strict';
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var ease = function (k) { return 1 - Math.pow(1 - k, 3); };
+  var backOut = function (k) { var c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+  function hexA(h, a) { var n = parseInt(String(h || '#000000').slice(1), 16) || 0; return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+  var TOKENS = [
+    ['battery', 'Battery %'], ['charging', 'Charging or not'], ['time', 'Clock time'], ['day', 'Weekday'], ['date', 'Date'],
+    ['address', 'Street address'], ['street', 'Street'], ['city', 'City'], ['region', 'State or region'], ['country', 'Country'],
+    ['postcode', 'Postcode'], ['coords', 'Coordinates'], ['device', 'Device'], ['browser', 'Browser'], ['timezone', 'Time zone']
+  ];
+  var KEYS = {}; TOKENS.forEach(function (t) { KEYS[t[0]] = 1; }); KEYS.lat = KEYS.lon = KEYS.year = KEYS.screen = 1;
+  var LOC = { address: 1, street: 1, city: 1, region: 1, country: 1, postcode: 1, coords: 1, lat: 1, lon: 1 };
+  var TOK_RE = /\{(\w+)\}/g;
+  function tokensIn(s) { var out = [], m; TOK_RE.lastIndex = 0; while ((m = TOK_RE.exec(String(s || '')))) if (KEYS[m[1].toLowerCase()]) out.push(m[1].toLowerCase()); return out; }
+  function isLive(c) { return !!c && (c.kind === 'map' || (c.kind === 'text' && tokensIn(c.tx && c.tx.text).length > 0)); }
+  function needsLocation(clips) {
+    return clips.some(function (c) {
+      if (c.kind === 'map') return true;
+      var t = c.kind === 'text' ? tokensIn(c.tx && c.tx.text) : [];
+      return t.some(function (k) { return LOC[k]; });
+    });
+  }
+
+  /* ---------- what the viewer's device can tell ---------- */
+  function makeEnv() {
+    var ua = navigator.userAgent || '', e = { battery: null, charging: null, lat: null, lon: null, geo: null, loc: 'idle', onchange: null };
+    e.device = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Android phone' : 'Android tablet') :
+      /Windows/.test(ua) ? 'Windows PC' : /Mac OS X/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux computer' : 'device';
+    e.browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' :
+      /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'a browser';
+    try { e.screen = screen.width + '×' + screen.height; } catch (x) { e.screen = ''; }
+    try { e.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) { e.timezone = ''; }
+    e.tzCity = (e.timezone.split('/').pop() || '').replace(/_/g, ' ');
+    e.lang = navigator.language || 'en';
+    try { var r = (e.lang.split('-')[1] || '').toUpperCase(); e.langCountry = r && Intl.DisplayNames ? new Intl.DisplayNames([e.lang], { type: 'region' }).of(r) : ''; } catch (x) { e.langCountry = ''; }
+    var changed = function () { if (typeof e.onchange === 'function') e.onchange(); };
+    try {
+      if (navigator.getBattery) navigator.getBattery().then(function (b) {
+        var upd = function () { e.battery = Math.round(b.level * 100); e.charging = !!b.charging; changed(); };
+        upd(); b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd);
+      }).catch(function () {});
+    } catch (x) {}
+    e.locate = function () {
+      if (e.loc === 'asking' || e.loc === 'ok') return;
+      if (!navigator.geolocation) { e.loc = 'off'; changed(); return; }
+      e.loc = 'asking'; changed();
+      try {
+        navigator.geolocation.getCurrentPosition(function (p) {
+          e.lat = p.coords.latitude; e.lon = p.coords.longitude; e.acc = p.coords.accuracy; e.loc = 'ok'; changed();
+          lookup(e, changed);
+        }, function () { e.loc = 'off'; changed(); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 300000 });
+      } catch (x) { e.loc = 'off'; changed(); }
+    };
+    return e;
+  }
+  function lookup(e, done) {
+    if (!G.fetch) return;
+    var u = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=' + e.lat.toFixed(6) + '&lon=' + e.lon.toFixed(6) + '&accept-language=' + encodeURIComponent(e.lang);
+    fetch(u).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var a = j && j.address; if (!a) return;
+      e.geo = {
+        road: a.road || a.pedestrian || a.footway || a.path || a.residential || '',
+        house: a.house_number || '',
+        city: a.city || a.town || a.village || a.municipality || a.suburb || a.county || '',
+        region: a.state || a.region || a.province || a.county || '',
+        country: a.country || '', postcode: a.postcode || ''
+      };
+      done();
+    }).catch(function () {});
+  }
+  function deg(v, p, n) { return Math.abs(v).toFixed(4) + '° ' + (v >= 0 ? p : n); }
+  function value(e, k) {
+    var d = new Date(), g = e.geo || {};
+    switch (k) {
+      case 'battery': return e.battery == null ? '??' : String(e.battery);
+      case 'charging': return e.charging == null ? '??' : e.charging ? 'charging' : 'not charging';
+      case 'time': return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      case 'day': return d.toLocaleDateString([], { weekday: 'long' });
+      case 'date': return d.toLocaleDateString([], { month: 'long', day: 'numeric' });
+      case 'year': return String(d.getFullYear());
+      case 'city': return g.city || e.tzCity || '??';
+      case 'region': return g.region || '??';
+      case 'country': return g.country || e.langCountry || '??';
+      case 'postcode': return g.postcode || '??';
+      case 'street': return g.road || '??';
+      case 'address':
+        if (g.road) { var st = g.house ? (/^en/i.test(e.lang) ? g.house + ' ' + g.road : g.road + ' ' + g.house) : g.road; return st + (g.city ? ', ' + g.city : ''); }
+        if (e.lat != null) return deg(e.lat, 'N', 'S') + ', ' + deg(e.lon, 'E', 'W');
+        return g.city || e.tzCity || '??';
+      case 'coords': return e.lat == null ? '??' : deg(e.lat, 'N', 'S') + ', ' + deg(e.lon, 'E', 'W');
+      case 'lat': return e.lat == null ? '??' : e.lat.toFixed(5);
+      case 'lon': return e.lon == null ? '??' : e.lon.toFixed(5);
+      case 'device': return e.device;
+      case 'browser': return e.browser;
+      case 'screen': return e.screen || '??';
+      case 'timezone': return e.timezone || '??';
+    }
+    return null;
+  }
+  function fill(s, e) { return String(s || '').replace(TOK_RE, function (m, k) { var v = e ? value(e, k.toLowerCase()) : null; return v == null ? m : v; }); }
+
+  /* ---------- text, drawn the same way in the editor and on the website ---------- */
+  var ANIMS = [['none', 'None'], ['pop', 'Pop'], ['fade', 'Fade'], ['slide', 'Slide up'], ['drop', 'Drop in'], ['zoom', 'Zoom in'], ['type', 'Typewriter'], ['shake', 'Shaky'], ['flicker', 'Flicker'], ['glitch', 'Glitch']];
+  function drawText(ctx, c, t, W, H, env) {
+    var T = c.tx, p = c.p, k = H / 720, lt = t - c.start, rt = c.start + c.dur - t;
+    var alpha = p.opacity / 100, sc = p.scale / 100, dx = 0, dy = 0, text = fill(T.text, env), glitch = false;
+    var ai = clamp(lt / 0.5, 0, 1);
+    switch (T.anim) {
+      case 'fade': alpha *= ease(ai); break;
+      case 'pop': sc *= ai < 1 ? Math.max(0.01, backOut(ai)) : 1; break;
+      case 'slide': dy = (1 - ease(ai)) * 50 * k; alpha *= ease(ai); break;
+      case 'drop': { var d = clamp(lt / 0.6, 0, 1); dy = -(1 - backOut(d)) * 160 * k; alpha *= clamp(d * 3, 0, 1); break; }
+      case 'zoom': sc *= 1 + (1 - ease(ai)) * 1.6; alpha *= ease(ai); break;
+      case 'type': text = text.slice(0, Math.floor(text.length * clamp(lt / Math.max(0.6, Math.min(c.dur * 0.6, text.length * 0.06)), 0, 1))); break;
+      case 'shake': dx = Math.sin(lt * 61) * 5 * k + Math.sin(lt * 23) * 3 * k; dy = Math.cos(lt * 53) * 4 * k; break;
+      case 'flicker': if (lt < 0.9 ? Math.sin(lt * 95) * Math.sin(lt * 31) < -0.15 : Math.floor(lt * 9) % 17 === 0) alpha *= 0.12; break;
+      case 'glitch': glitch = lt < 0.5 || Math.floor(lt * 10) % 11 === 0; if (glitch) dx = (Math.sin(lt * 140) > 0 ? 1 : -1) * 7 * k; break;
+    }
+    if (p.tin && p.tin !== 'none') alpha *= ease(clamp(lt / p.tind, 0, 1));
+    if (p.tout && p.tout !== 'none') alpha *= ease(clamp(rt / p.toutd, 0, 1));
+    if (alpha <= 0.001 || !text) return;
+    var size = T.size * k;
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.translate(W / 2 + p.x / 100 * W + dx, H / 2 + p.y / 100 * H + dy); ctx.rotate(p.rot * Math.PI / 180); ctx.scale(sc, sc);
+    ctx.font = (T.italic ? 'italic ' : '') + T.weight + ' ' + size + 'px "' + T.font + '", Manrope, sans-serif';
+    ctx.textBaseline = 'middle'; ctx.textAlign = T.align;
+    var lines = text.split('\n'), lh = size * 1.15, bw = 0, bh = lines.length * lh;
+    lines.forEach(function (l) { bw = Math.max(bw, ctx.measureText(l).width); });
+    var x0 = T.align === 'left' ? -bw / 2 : T.align === 'right' ? bw / 2 : 0;
+    if (T.bgA > 0) {
+      ctx.fillStyle = hexA(T.bg, T.bgA / 100); ctx.beginPath();
+      var px = size * 0.38, py = size * 0.2;
+      if (ctx.roundRect) ctx.roundRect(-bw / 2 - px, -bh / 2 - py, bw + px * 2, bh + py * 2, size * 0.16); else ctx.rect(-bw / 2 - px, -bh / 2 - py, bw + px * 2, bh + py * 2);
+      ctx.fill();
+    }
+    lines.forEach(function (l, i) {
+      var y = -bh / 2 + lh * (i + 0.5);
+      if (glitch) {
+        var o = 6 * k, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.85;
+        ctx.fillStyle = '#ff1f4b'; ctx.fillText(l, x0 - o, y - o * 0.3);
+        ctx.fillStyle = '#19e3ff'; ctx.fillText(l, x0 + o, y + o * 0.3);
+        ctx.globalAlpha = a0;
+      }
+      if (T.glow > 0) { ctx.shadowColor = T.color; ctx.shadowBlur = size * 0.6 * T.glow / 100; }
+      else if (T.shadow > 0) { ctx.shadowColor = 'rgba(0,0,0,' + T.shadow / 100 + ')'; ctx.shadowBlur = size * 0.2; ctx.shadowOffsetY = size * 0.04; }
+      if (T.strokeW > 0) { ctx.lineJoin = 'round'; ctx.lineWidth = T.strokeW * k * 2; ctx.strokeStyle = T.stroke; ctx.strokeText(l, x0, y); if (!T.glow) ctx.shadowColor = 'transparent'; }
+      ctx.fillStyle = T.color; ctx.fillText(l, x0, y);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    });
+    ctx.restore();
+  }
+
+  /* ---------- map of the viewer's spot ---------- */
+  var DEF_MAP = { style: 'k', zoom: 17, w: 56, h: 64, radius: 18, border: 5, borderColor: '#ffffff', arrow: true, arrowColor: '#ff2d2d', label: '{address}', labelSize: 30, labelColor: '#ffffff', labelBg: '#000000', labelBgA: 70 };
+  function mapGeom(c, t, W, H) {
+    var p = c.p, m = c.mp, lt = t - c.start, rt = c.start + c.dur - t;
+    var g = { a: p.opacity / 100, dx: 0, dy: 0, sc: 1, rot: p.rot, blur: 0 };
+    var tr = function (type, k, dir) {
+      if (!type || type === 'none' || k >= 1) return; var e = ease(k);
+      if (type === 'slide') g.dx += dir * (1 - e) * W;
+      else if (type === 'slideup') g.dy += -dir * (1 - e) * H;
+      else if (type === 'zoom') { g.sc *= 0.5 + 0.5 * e; g.a *= e; }
+      else if (type === 'blur') { g.blur += (1 - e) * 20; g.a *= e; }
+      else if (type === 'spin') { g.rot += dir * (1 - e) * 180; g.sc *= Math.max(0.01, e); }
+      else g.a *= e;
+    };
+    tr(p.tin, clamp(lt / p.tind, 0, 1), -1);
+    tr(p.tout, clamp(rt / p.toutd, 0, 1), 1);
+    g.cx = W / 2 + p.x / 100 * W; g.cy = H / 2 + p.y / 100 * H;
+    g.w = m.w / 100 * W * p.scale / 100; g.h = m.h / 100 * H * p.scale / 100;
+    return g;
+  }
+  function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); }
+  var fakeMaps = {};
+  function fakeMap(style) {
+    if (fakeMaps[style]) return fakeMaps[style];
+    var c = document.createElement('canvas'); c.width = c.height = 720;
+    var x = c.getContext('2d'), sat = style !== 'm', seed = 7, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    x.fillStyle = sat ? '#2f3b2a' : '#eef0ea'; x.fillRect(0, 0, 720, 720);
+    for (var i = 0; i < 90; i++) { x.fillStyle = sat ? ['#3d4a33', '#4a4f45', '#55534c', '#2a3524', '#605c52'][i % 5] : (i % 7 ? '#e3e5de' : '#cfe7c4'); x.fillRect(rnd() * 720, rnd() * 720, 40 + rnd() * 120, 40 + rnd() * 120); }
+    if (sat) for (i = 0; i < 420; i++) { x.fillStyle = 'rgba(' + (60 + rnd() * 60 | 0) + ',' + (70 + rnd() * 50 | 0) + ',' + (50 + rnd() * 40 | 0) + ',.8)'; x.fillRect(rnd() * 720, rnd() * 720, 8 + rnd() * 26, 8 + rnd() * 26); }
+    x.fillStyle = sat ? '#1d3346' : '#aad3df'; x.beginPath(); x.moveTo(0, 560); x.bezierCurveTo(200, 520, 330, 640, 720, 590); x.lineTo(720, 720); x.lineTo(0, 720); x.fill();
+    x.strokeStyle = sat ? 'rgba(220,220,210,.55)' : '#ffffff'; x.lineCap = 'round';
+    [[0, 140, 720, 180, 14], [0, 420, 720, 380, 18], [180, 0, 220, 720, 12], [470, 0, 430, 720, 16], [0, 280, 720, 300, 8], [620, 0, 640, 560, 8], [60, 0, 90, 560, 8]].forEach(function (r) { x.lineWidth = r[4]; x.beginPath(); x.moveTo(r[0], r[1]); x.lineTo(r[2], r[3]); x.stroke(); });
+    if (!sat) { x.strokeStyle = '#f9d27a'; x.lineWidth = 10; x.beginPath(); x.moveTo(0, 420); x.lineTo(720, 380); x.stroke(); }
+    return (fakeMaps[style] = c);
+  }
+  function pin(ctx, x, y, s) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.22, s * 0.08, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ea4335'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-s * 0.08, -s * 0.35, -s * 0.36, -s * 0.5, -s * 0.36, -s * 0.72);
+    ctx.arc(0, -s * 0.72, s * 0.36, Math.PI, 0); ctx.bezierCurveTo(s * 0.36, -s * 0.5, s * 0.08, -s * 0.35, 0, 0); ctx.fill();
+    ctx.fillStyle = '#7a1710'; ctx.beginPath(); ctx.arc(0, -s * 0.72, s * 0.13, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  /* placeholder: the editor can't know where a viewer is, so it shows a stand-in map with the same frame, arrow and label */
+  function drawMap(ctx, c, t, W, H, env, placeholder, pinH) {
+    var m = c.mp, g = mapGeom(c, t, W, H); if (g.a <= 0.005) return;
+    var k = H / 720, x = -g.w / 2, y = -g.h / 2, r = m.radius * k;
+    ctx.save();
+    ctx.globalAlpha = clamp(g.a, 0, 1);
+    if (g.blur > 0.2) ctx.filter = 'blur(' + (g.blur * k).toFixed(1) + 'px)';
+    ctx.translate(g.cx + g.dx, g.cy + g.dy); ctx.rotate(g.rot * Math.PI / 180); ctx.scale(g.sc, g.sc);
+    if (placeholder) {
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30 * k; ctx.shadowOffsetY = 8 * k;
+      rrect(ctx, x, y, g.w, g.h, r); ctx.fillStyle = '#222'; ctx.fill(); ctx.restore();
+      ctx.save(); rrect(ctx, x, y, g.w, g.h, r); ctx.clip();
+      var img = fakeMap(m.style), s = Math.max(g.w, g.h) / 720 * (0.7 + m.zoom / 40);
+      ctx.drawImage(img, -360 * s, -360 * s, 720 * s, 720 * s);
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; var tag = 'Stand-in map · the website shows the viewer\'s real spot';
+      ctx.font = '700 ' + Math.max(9, 13 * k) + 'px Manrope, sans-serif'; var tw = ctx.measureText(tag).width;
+      ctx.fillRect(x, y + g.h - 24 * k, g.w, 24 * k); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (tw < g.w - 8) ctx.fillText(tag, 0, y + g.h - 12 * k);
+      ctx.restore();
+      pin(ctx, 0, 0, 52 * k);
+    }
+    if (m.border > 0) { rrect(ctx, x, y, g.w, g.h, r); ctx.lineWidth = m.border * k; ctx.strokeStyle = m.borderColor; ctx.stroke(); }
+    var ph = pinH != null ? pinH : 48 * k, lt = t - c.start;
+    var aTop = -ph - 12 * k;
+    if (m.arrow) {
+      var bob = Math.abs(Math.sin(lt * 5)) * 16 * k, L = 70 * k, hw = 26 * k, sw = 10 * k, tip = aTop - bob;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 10 * k;
+      ctx.fillStyle = m.arrowColor; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(0, tip); ctx.lineTo(-hw, tip - hw * 1.05); ctx.lineTo(-sw, tip - hw * 1.05); ctx.lineTo(-sw, tip - L); ctx.lineTo(sw, tip - L); ctx.lineTo(sw, tip - hw * 1.05); ctx.lineTo(hw, tip - hw * 1.05); ctx.closePath();
+      ctx.fill(); ctx.shadowColor = 'transparent'; ctx.stroke(); ctx.restore();
+      aTop = tip - L;
+    }
+    var label = fill(m.label, env);
+    if (label) {
+      var fs = m.labelSize * k; ctx.font = '800 ' + fs + 'px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var lines = label.split('\n'), lh = fs * 1.2, bw = 0; lines.forEach(function (l) { bw = Math.max(bw, ctx.measureText(l).width); });
+      var bh = lines.length * lh, cy = aTop - 10 * k - bh / 2 - fs * 0.3;
+      if (cy - bh / 2 < y + 6 * k) cy = y + 6 * k + bh / 2 + fs * 0.3;
+      if (m.labelBgA > 0) { rrect(ctx, -bw / 2 - fs * 0.5, cy - bh / 2 - fs * 0.3, bw + fs, bh + fs * 0.6, fs * 0.35); ctx.fillStyle = hexA(m.labelBg, m.labelBgA / 100); ctx.fill(); }
+      ctx.fillStyle = m.labelColor; lines.forEach(function (l, i) { ctx.fillText(l, 0, cy - bh / 2 + lh * (i + 0.5)); });
+    }
+    ctx.restore();
+  }
+  function mapURL(m, env) {
+    var q = env && env.lat != null ? env.lat.toFixed(6) + ',' + env.lon.toFixed(6) : (env && (env.geo && env.geo.city || env.tzCity)) || 'here';
+    return 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&t=' + (m.style === 'm' ? 'm' : 'k') + '&z=' + Math.round(m.zoom) + '&ie=UTF8&iwloc=&output=embed';
+  }
+
+  /* ---------- the exported website: a plain video viewer ---------- */
+  var VIEWER_CSS = '*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b1b1d;color:#e8e8ea;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}' +
+    '.vw{position:fixed;inset:0;display:flex;flex-direction:column}' +
+    '.vw-top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;background:linear-gradient(#000a,#0000);position:relative;z-index:3}' +
+    '.vw-ic{width:22px;height:22px;flex:none;fill:#e8e8ea;opacity:.9}.vw-name{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.vw-main{flex:1;min-height:0;display:grid;place-items:center;padding:0 24px 28px}' +
+    '.vw-stage{position:relative;background:#000;overflow:hidden;box-shadow:0 10px 40px #0008}' +
+    '.vw-stage video,.vw-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vw-stage canvas{pointer-events:none;z-index:2}' +
+    '.vw-maps{position:absolute;inset:0;pointer-events:none;z-index:1}.vw-map{position:absolute;overflow:hidden;visibility:hidden;transform-origin:50% 50%;background:#ddd}' +
+    '.vw-map iframe{position:absolute;border:0;pointer-events:none}' +
+    '.vw-big{position:absolute;left:50%;top:50%;z-index:4;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}' +
+    '.vw-big:hover{background:#000c;transform:scale(1.06)}.vw-big svg{width:34px;height:34px;fill:#fff;margin-left:4px}' +
+    '.vw-ctl{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:26px 12px 8px;background:linear-gradient(#0000,#000b);transition:opacity .25s}' +
+    '.vw-stage.idle .vw-ctl{opacity:0}.vw-stage.idle{cursor:none}' +
+    '.vw-ctl button{width:36px;height:36px;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0}.vw-ctl button:hover{background:#fff2}' +
+    '.vw-ctl svg{width:22px;height:22px;fill:#fff}.vw-t{font-size:13px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    '.vw-seek{flex:1;accent-color:#fff;height:4px;cursor:pointer}' +
+    '.vw-stage:fullscreen{width:100%!important;height:100%!important;box-shadow:none}';
+  var IC = {
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+    vol: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+    mute: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm15.6 3 2.1-2.1-1.4-1.4-2.1 2.1-2.1-2.1-1.4 1.4 2.1 2.1-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4z"/></svg>',
+    fs: '<svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>',
+    file: '<svg class="vw-ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v2h2V6zm0 4v4h2v-4zm0 6v2h2v-2zm10-10v2h2V6zm0 4v4h2v-4zm0 6v2h2v-2zM10 9v6l5-3z"/></svg>'
+  };
+  function viewer(o) {
+    var W = o.W, H = o.H, clips = o.clips || [], env = makeEnv(), body = document.body;
+    body.innerHTML = '<div class="vw"><div class="vw-top">' + IC.file + '<span class="vw-name"></span></div><div class="vw-main"><div class="vw-stage">' +
+      '<video playsinline preload="auto"></video><div class="vw-maps"></div><canvas></canvas>' +
+      '<button class="vw-big" type="button" aria-label="Play">' + IC.play + '</button>' +
+      '<div class="vw-ctl"><button class="vw-pp" type="button" aria-label="Play">' + IC.play + '</button><span class="vw-t">0:00 / 0:00</span>' +
+      '<input class="vw-seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><button class="vw-mu" type="button" aria-label="Mute">' + IC.vol + '</button>' +
+      '<button class="vw-fs" type="button" aria-label="Full screen">' + IC.fs + '</button></div></div></div></div>';
+    var q = function (s) { return body.querySelector(s); };
+    var main = q('.vw-main'), stage = q('.vw-stage'), v = q('video'), cv = q('canvas'), ctx = cv.getContext('2d'), mapsEl = q('.vw-maps');
+    var big = q('.vw-big'), pp = q('.vw-pp'), tEl = q('.vw-t'), seek = q('.vw-seek'), mu = q('.vw-mu'), fsB = q('.vw-fs');
+    q('.vw-name').textContent = o.title || 'video.mp4';
+    cv.width = W; cv.height = H;
+    var wantLoc = needsLocation(clips), started = false, scrub = false, fixDur = false, scale = 1, idleT = 0, lastFrame = 0;
+    env.onchange = function () { refreshMaps(); };
+    var maps = clips.filter(function (c) { return c.kind === 'map'; }).map(function (c) { return { c: c, el: null, url: '' }; });
+
+    function size() {
+      var r = main.getBoundingClientRect(), cs = getComputedStyle(main);
+      var aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (document.fullscreenElement === stage) { aw = innerWidth; ah = innerHeight; }
+      var w = Math.max(10, Math.min(aw, ah * W / H)); stage.style.width = w + 'px'; stage.style.height = (w * H / W) + 'px';
+      scale = w / W;
+    }
+    addEventListener('resize', size); document.addEventListener('fullscreenchange', function () { setTimeout(size, 50); });
+    size();
+    function mmss(t) { t = Math.max(0, t || 0); var s = Math.floor(t % 60); return Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s; }
+    function dur() { return isFinite(v.duration) ? v.duration : 0; }
+
+    function refreshMaps() {
+      maps.forEach(function (M) {
+        var url = mapURL(M.c.mp, env);
+        if (!M.el || M.url === url) return;
+        var vis = v.currentTime >= M.c.start - 0.2 && v.currentTime < M.c.start + M.c.dur;
+        if (!vis) { M.url = url; M.el.firstChild.src = url; }
+      });
+    }
+    function buildMap(M) {
+      M.el = document.createElement('div'); M.el.className = 'vw-map';
+      M.url = mapURL(M.c.mp, env);
+      var f = document.createElement('iframe'); f.loading = 'eager'; f.referrerPolicy = 'no-referrer-when-downgrade'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = M.url;
+      M.el.appendChild(f); mapsEl.appendChild(M.el);
+    }
+    var CROP = 170;
+    function placeMaps(t) {
+      maps.forEach(function (M) {
+        var c = M.c, near = t >= c.start - 8 && t < c.start + c.dur;
+        if (!M.el) { if (near) buildMap(M); else return; }
+        var on = t >= c.start && t < c.start + c.dur, s = M.el.style;
+        if (!on) { s.visibility = 'hidden'; return; }
+        var g = mapGeom(c, t, W, H), k = H / 720;
+        if (g.a <= 0.005) { s.visibility = 'hidden'; return; }
+        var w = g.w * scale, h = g.h * scale;
+        s.visibility = 'visible'; s.opacity = Math.min(1, g.a);
+        s.left = ((g.cx - g.w / 2) * scale) + 'px'; s.top = ((g.cy - g.h / 2) * scale) + 'px'; s.width = w + 'px'; s.height = h + 'px';
+        s.borderRadius = (c.mp.radius * k * scale) + 'px';
+        s.transform = 'translate(' + (g.dx * scale) + 'px,' + (g.dy * scale) + 'px) rotate(' + g.rot + 'deg) scale(' + g.sc + ')';
+        s.filter = g.blur > 0.2 ? 'blur(' + (g.blur * k * scale).toFixed(1) + 'px)' : 'none';
+        var f = M.el.firstChild; f.style.left = -CROP + 'px'; f.style.top = -CROP + 'px'; f.style.width = (w + CROP * 2) + 'px'; f.style.height = (h + CROP * 2) + 'px';
+      });
+    }
+    function frame() {
+      var t = v.currentTime || 0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+      placeMaps(t);
+      clips.forEach(function (c) {
+        if (t < c.start || t >= c.start + c.dur) return;
+        try { if (c.kind === 'text') drawText(ctx, c, t, W, H, env); else if (c.kind === 'map') drawMap(ctx, c, t, W, H, env, false, 42 / scale); } catch (x) {}
+      });
+      if (!scrub && dur()) seek.value = Math.round(t / dur() * 1000);
+      tEl.textContent = mmss(t) + ' / ' + mmss(dur());
+    }
+    function loop() { requestAnimationFrame(loop); lastFrame = performance.now(); frame(); }
+    requestAnimationFrame(loop);
+    setInterval(function () { if (performance.now() - lastFrame > 150) frame(); }, 100);
+
+    function setPlayIcons() { var p = v.paused || v.ended; pp.innerHTML = p ? IC.play : IC.pause; pp.setAttribute('aria-label', p ? 'Play' : 'Pause'); big.hidden = !p; }
+    function play() {
+      if (!started) { started = true; if (wantLoc) env.locate(); }
+      v.play().catch(function () {});
+    }
+    function toggle() { if (v.paused || v.ended) play(); else v.pause(); }
+    v.addEventListener('play', setPlayIcons); v.addEventListener('pause', setPlayIcons); v.addEventListener('ended', setPlayIcons);
+    v.addEventListener('loadedmetadata', function () { if (v.duration === Infinity) { fixDur = true; v.currentTime = 1e7; } frame(); });
+    v.addEventListener('durationchange', function () { if (fixDur && isFinite(v.duration)) { fixDur = false; v.currentTime = 0; } });
+    big.onclick = play; pp.onclick = toggle;
+    v.addEventListener('click', toggle);
+    seek.addEventListener('input', function () { scrub = true; if (dur()) v.currentTime = seek.value / 1000 * dur(); });
+    seek.addEventListener('change', function () { scrub = false; });
+    mu.onclick = function () { v.muted = !v.muted; mu.innerHTML = v.muted ? IC.mute : IC.vol; };
+    fsB.onclick = function () { try { document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen(); } catch (x) {} };
+    function wake() { stage.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(function () { if (!v.paused) stage.classList.add('idle'); }, 2600); }
+    stage.addEventListener('mousemove', wake); stage.addEventListener('touchstart', wake, { passive: true }); v.addEventListener('pause', wake);
+    document.addEventListener('keydown', function (e) {
+      if (e.target === seek && /Arrow/.test(e.key)) return;
+      var k = e.key.toLowerCase();
+      if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); }
+      else if (k === 'f') fsB.onclick();
+      else if (k === 'm') mu.onclick();
+      else if (k === 'arrowright') v.currentTime = Math.min(dur(), v.currentTime + 5);
+      else if (k === 'arrowleft') v.currentTime = Math.max(0, v.currentTime - 5);
+    });
+    if (document.fonts) clips.forEach(function (c) { if (c.kind === 'text') document.fonts.load('40px "' + c.tx.font + '"').catch(function () {}); });
+    if (o.src && /^data:/.test(o.src)) {
+      fetch(o.src).then(function (r) { return r.blob(); }).then(function (b) { v.src = URL.createObjectURL(b); }).catch(function () { v.src = o.src; });
+    } else if (o.src) v.src = o.src;
+    setPlayIcons();
+    return { video: v, env: env };
+  }
+
+  G.CL = { TOKENS: TOKENS, ANIMS: ANIMS, DEF_MAP: DEF_MAP, makeEnv: makeEnv, fill: fill, tokensIn: tokensIn, isLive: isLive, needsLocation: needsLocation,
+    drawText: drawText, drawMap: drawMap, mapURL: mapURL, viewer: viewer, VIEWER_CSS: VIEWER_CSS };
+})(window);
+</script>
+<script>(function(){var m=/[?&]v=([a-z0-9]{4,32})/i.exec(location.search),base=location.pathname.replace(/[^\/]*$/,'');
+function gone(t){document.body.innerHTML='<div style="position:fixed;inset:0;display:grid;place-items:center;color:#aaa;font:16px system-ui">'+t+'</div>';}
+if(!m)return gone('No video here.');
+fetch(base+'v/'+m[1]+'.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(o){document.title=o.title||'Video';o.src=base+'v/'+m[1]+'.'+(o.ext==='webm'?'webm':'mp4');CL.viewer(o);}).catch(function(){gone('This video isn\u2019t available.');});})();</script></body></html>
