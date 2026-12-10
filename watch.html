@@ -225,10 +225,10 @@
       ctx.fillRect(x, y + g.h - 24 * k, g.w, 24 * k); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (tw < g.w - 8) ctx.fillText(tag, 0, y + g.h - 12 * k);
       ctx.restore();
-      pin(ctx, 0, 0, 52 * k);
     }
     if (m.border > 0) { rrect(ctx, x, y, g.w, g.h, r); ctx.lineWidth = m.border * k; ctx.strokeStyle = m.borderColor; ctx.stroke(); }
     var ph = pinH != null ? pinH : 48 * k, lt = t - c.start;
+    pin(ctx, 0, 0, ph);
     var aTop = -ph - 12 * k;
     if (m.arrow) {
       var bob = Math.abs(Math.sin(lt * 5)) * 16 * k, L = 70 * k, hw = 26 * k, sw = 10 * k, tip = aTop - bob;
@@ -250,8 +250,10 @@
     ctx.restore();
   }
   function mapURL(m, env) {
-    var q = env && env.lat != null ? env.lat.toFixed(6) + ',' + env.lon.toFixed(6) : (env && (env.geo && env.geo.city || env.tzCity)) || 'here';
-    return 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&t=' + (m.style === 'm' ? 'm' : 'k') + '&z=' + Math.round(m.zoom) + '&ie=UTF8&iwloc=&output=embed';
+    /* centered on the spot with no Google pin or place card, so our own pin and arrow sit exactly on it */
+    var lat = env && (env.lat != null ? env.lat : env.flat), lon = env && (env.lat != null ? env.lon : env.flon);
+    var where = lat != null ? 'll=' + lat.toFixed(6) + ',' + lon.toFixed(6) : 'q=' + encodeURIComponent((env && env.tzCity) || 'here');
+    return 'https://maps.google.com/maps?' + where + '&t=' + (m.style === 'm' ? 'm' : 'k') + '&z=' + Math.round(m.zoom) + '&ie=UTF8&output=embed';
   }
 
   /* ---------- the exported website: a plain video viewer ---------- */
@@ -296,6 +298,9 @@
     var wantLoc = needsLocation(clips), started = false, scrub = false, fixDur = false, scale = 1, idleT = 0, lastFrame = 0;
     env.onchange = function () { refreshMaps(); };
     var maps = clips.filter(function (c) { return c.kind === 'map'; }).map(function (c) { return { c: c, el: null, url: '' }; });
+    /* until the viewer allows location, the map shows their time zone's city */
+    if (maps.length && env.tzCity && G.fetch) fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(env.tzCity))
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (j) { if (j && j[0]) { env.flat = +j[0].lat; env.flon = +j[0].lon; refreshMaps(); } }).catch(function () {});
 
     function size() {
       var r = main.getBoundingClientRect(), cs = getComputedStyle(main);
