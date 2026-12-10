@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b1b1d"><title>Video</title>
 <meta property="og:type" content="video.other"><meta property="og:title" content="Video"><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;family=Anton&amp;family=Bebas+Neue&amp;family=Creepster&amp;family=Pacifico&amp;family=Permanent+Marker&amp;family=Playfair+Display:wght@700;900&amp;display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b1b1d;color:#e8e8ea;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}.vw{position:fixed;inset:0;display:flex;flex-direction:column}.vw-top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;background:linear-gradient(#000a,#0000);position:relative;z-index:3}.vw-ic{width:22px;height:22px;flex:none;fill:#e8e8ea;opacity:.9}.vw-name{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vw-main{flex:1;min-height:0;display:grid;place-items:center;padding:0 24px 28px}.vw-stage{position:relative;background:#000;overflow:hidden;box-shadow:0 10px 40px #0008}.vw-stage video,.vw-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vw-stage canvas{pointer-events:none;z-index:2}.vw-maps{position:absolute;inset:0;pointer-events:none;z-index:1}.vw-map{position:absolute;overflow:hidden;visibility:hidden;transform-origin:50% 50%;background:#ddd}.vw-map iframe{position:absolute;border:0;pointer-events:none}.vw-big{position:absolute;left:50%;top:50%;z-index:4;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}.vw-big:hover{background:#000c;transform:scale(1.06)}.vw-big svg{width:34px;height:34px;fill:#fff;margin-left:4px}.vw-ctl{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:26px 12px 8px;background:linear-gradient(#0000,#000b);transition:opacity .25s}.vw-stage.idle .vw-ctl{opacity:0}.vw-stage.idle{cursor:none}.vw-ctl button{width:36px;height:36px;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0}.vw-ctl button:hover{background:#fff2}.vw-ctl svg{width:22px;height:22px;fill:#fff}.vw-t{font-size:13px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}.vw-seek{flex:1;accent-color:#fff;height:4px;cursor:pointer}.vw-stage:fullscreen{width:100%!important;height:100%!important;box-shadow:none}</style></head><body>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b1b1d;color:#e8e8ea;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}.vw{position:fixed;inset:0;display:flex;flex-direction:column}.vw-top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;background:linear-gradient(#000a,#0000);position:relative;z-index:3}.vw-ic{width:22px;height:22px;flex:none;fill:#e8e8ea;opacity:.9}.vw-name{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vw-main{flex:1;min-height:0;display:grid;place-items:center;padding:0 24px 28px}.vw-stage{position:relative;background:#000;overflow:hidden;box-shadow:0 10px 40px #0008}.vw-stage video,.vw-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vw-stage canvas{pointer-events:none;z-index:2}.vw-maps{position:absolute;inset:0;pointer-events:none;z-index:1}.vw-map{position:absolute;overflow:hidden;visibility:hidden;transform-origin:50% 50%;background:#ddd}.vw-map iframe{position:absolute;border:0;pointer-events:none}.vw-big{position:absolute;left:50%;top:50%;z-index:4;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}.vw-big svg{width:34px;height:34px;fill:#fff;margin-left:4px}.vw-ctl{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:26px 12px 8px;background:linear-gradient(#0000,#000b);transition:opacity .25s}.vw.idle .vw-ctl,.vw.idle .vw-big{opacity:0;pointer-events:none}.vw.idle .vw-stage{cursor:none}.vw-big{transition:opacity .25s,transform .15s,background .15s}.vw-ctl button{width:36px;height:36px;flex:none;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0}@media(hover:hover){.vw-ctl button:hover{background:#fff2}.vw-big:hover{background:#000c;transform:scale(1.06)}}.vw-ctl svg{width:22px;height:22px;fill:#fff}.vw-t{font-size:13px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}.vw-seek{flex:1;accent-color:#fff;height:4px;cursor:pointer}.vw-stage:fullscreen{width:100%!important;height:100%!important;box-shadow:none}.vw-stage{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.vw-skip{position:absolute;top:50%;z-index:4;margin-top:-28px;padding:16px 20px;border-radius:30px;background:#0008;color:#fff;font-weight:700;font-size:15px;pointer-events:none;opacity:0;transition:opacity .3s}.vw-skip.on{opacity:1;transition:none}.vw-skip.l{left:8%}.vw-skip.r{right:8%}@media (max-width:760px),(max-height:520px){.vw-top{height:48px;padding:0 14px}.vw-name{font-size:15px}.vw-main{padding:0}.vw-stage{box-shadow:none}}@media (hover:none){.vw-ctl{gap:4px;padding:30px 8px max(6px,env(safe-area-inset-bottom))}.vw-ctl button{width:44px;height:44px}.vw-ctl svg{width:24px;height:24px}.vw-seek{height:28px}.vw-t{font-size:12.5px;padding:0 4px}.vw-big{width:68px;height:68px;margin:-34px 0 0 -34px}}@media (max-width:760px) and (orientation:portrait){.vw:not(.fake) .vw-main{place-items:start center}}@media (max-height:520px) and (orientation:landscape){.vw-top{position:absolute;left:0;right:0;top:0;background:linear-gradient(#000c,#0000);transition:opacity .25s}.vw.idle .vw-top{opacity:0}}.vw.fake .vw-top{display:none}.vw.fake .vw-main{padding:0;background:#000}.vw.fake .vw-stage{box-shadow:none}</style></head><body>
 <script>
 /* Cutline live layer, shared by the editor and the exported website.
    Live text ({battery}, {address}, {time}…) and the map are filled in on the viewer's own device and only drawn
@@ -277,13 +277,14 @@
     '.vw-maps{position:absolute;inset:0;pointer-events:none;z-index:1}.vw-map{position:absolute;overflow:hidden;visibility:hidden;transform-origin:50% 50%;background:#ddd}' +
     '.vw-map iframe{position:absolute;border:0;pointer-events:none}' +
     '.vw-big{position:absolute;left:50%;top:50%;z-index:4;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}' +
-    '.vw-big:hover{background:#000c;transform:scale(1.06)}.vw-big svg{width:34px;height:34px;fill:#fff;margin-left:4px}' +
+    '.vw-big svg{width:34px;height:34px;fill:#fff;margin-left:4px}' +
     '.vw-ctl{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:26px 12px 8px;background:linear-gradient(#0000,#000b);transition:opacity .25s}' +
-    '.vw-stage.idle .vw-ctl{opacity:0}.vw-stage.idle{cursor:none}' +
-    '.vw-ctl button{width:36px;height:36px;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0}.vw-ctl button:hover{background:#fff2}' +
+    '.vw.idle .vw-ctl,.vw.idle .vw-big{opacity:0;pointer-events:none}.vw.idle .vw-stage{cursor:none}.vw-big{transition:opacity .25s,transform .15s,background .15s}' +
+    '.vw-ctl button{width:36px;height:36px;flex:none;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0}@media(hover:hover){.vw-ctl button:hover{background:#fff2}.vw-big:hover{background:#000c;transform:scale(1.06)}}' +
     '.vw-ctl svg{width:22px;height:22px;fill:#fff}.vw-t{font-size:13px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     '.vw-seek{flex:1;accent-color:#fff;height:4px;cursor:pointer}' +
-    '.vw-stage:fullscreen{width:100%!important;height:100%!important;box-shadow:none}';
+    '.vw-stage:fullscreen{width:100%!important;height:100%!important;box-shadow:none}.vw-stage{touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +'.vw-skip{position:absolute;top:50%;z-index:4;margin-top:-28px;padding:16px 20px;border-radius:30px;background:#0008;color:#fff;font-weight:700;font-size:15px;pointer-events:none;opacity:0;transition:opacity .3s}.vw-skip.on{opacity:1;transition:none}.vw-skip.l{left:8%}.vw-skip.r{right:8%}' +'@media (max-width:760px),(max-height:520px){.vw-top{height:48px;padding:0 14px}.vw-name{font-size:15px}.vw-main{padding:0}.vw-stage{box-shadow:none}}' +'@media (hover:none){.vw-ctl{gap:4px;padding:30px 8px max(6px,env(safe-area-inset-bottom))}.vw-ctl button{width:44px;height:44px}.vw-ctl svg{width:24px;height:24px}.vw-seek{height:28px}.vw-t{font-size:12.5px;padding:0 4px}.vw-big{width:68px;height:68px;margin:-34px 0 0 -34px}}' +'@media (max-width:760px) and (orientation:portrait){.vw:not(.fake) .vw-main{place-items:start center}}' +
+    '@media (max-height:520px) and (orientation:landscape){.vw-top{position:absolute;left:0;right:0;top:0;background:linear-gradient(#000c,#0000);transition:opacity .25s}.vw.idle .vw-top{opacity:0}}' +'.vw.fake .vw-top{display:none}.vw.fake .vw-main{padding:0;background:#000}.vw.fake .vw-stage{box-shadow:none}';
   var IC = {
     play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
     pause: '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
@@ -296,11 +297,11 @@
     var W = o.W, H = o.H, clips = o.clips || [], env = makeEnv(), body = document.body;
     body.innerHTML = '<div class="vw"><div class="vw-top">' + IC.file + '<span class="vw-name"></span></div><div class="vw-main"><div class="vw-stage">' +
       '<video playsinline preload="auto"></video><div class="vw-maps"></div><canvas></canvas>' +
-      '<button class="vw-big" type="button" aria-label="Play">' + IC.play + '</button>' +
+      '<button class="vw-big" type="button" aria-label="Play">' + IC.play + '</button><div class="vw-skip l">−10s</div><div class="vw-skip r">+10s</div>' +
       '<div class="vw-ctl"><button class="vw-pp" type="button" aria-label="Play">' + IC.play + '</button><span class="vw-t">0:00 / 0:00</span>' +
       '<input class="vw-seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><button class="vw-mu" type="button" aria-label="Mute">' + IC.vol + '</button>' +
       '<button class="vw-fs" type="button" aria-label="Full screen">' + IC.fs + '</button></div></div></div></div>';
-    var q = function (s) { return body.querySelector(s); };
+    var q = function (s) { return body.querySelector(s); }, root = q('.vw'), coarse = !!(G.matchMedia && matchMedia('(hover: none)').matches), fake = false;
     var main = q('.vw-main'), stage = q('.vw-stage'), v = q('video'), cv = q('canvas'), ctx = cv.getContext('2d'), mapsEl = q('.vw-maps');
     var big = q('.vw-big'), pp = q('.vw-pp'), tEl = q('.vw-t'), seek = q('.vw-seek'), mu = q('.vw-mu'), fsB = q('.vw-fs');
     q('.vw-name').textContent = o.title || 'video.mp4';
@@ -315,11 +316,13 @@
     function size() {
       var r = main.getBoundingClientRect(), cs = getComputedStyle(main);
       var aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      if (document.fullscreenElement === stage) { aw = innerWidth; ah = innerHeight; }
+      if (fsEl() === stage) { aw = innerWidth; ah = innerHeight; }
       var w = Math.max(10, Math.min(aw, ah * W / H)); stage.style.width = w + 'px'; stage.style.height = (w * H / W) + 'px';
       scale = w / W;
     }
-    addEventListener('resize', size); document.addEventListener('fullscreenchange', function () { setTimeout(size, 50); });
+    function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+    addEventListener('resize', size); addEventListener('orientationchange', function () { setTimeout(size, 200); });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { setTimeout(size, 50); if (!fsEl()) try { screen.orientation.unlock(); } catch (x) {} }); });
     size();
     function mmss(t) { t = Math.max(0, t || 0); var s = Math.floor(t % 60); return Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s; }
     function dur() { return isFinite(v.duration) ? v.duration : 0; }
@@ -370,7 +373,7 @@
     requestAnimationFrame(loop);
     setInterval(function () { if (performance.now() - lastFrame > 150) frame(); }, 100);
 
-    function setPlayIcons() { var p = v.paused || v.ended; pp.innerHTML = p ? IC.play : IC.pause; pp.setAttribute('aria-label', p ? 'Play' : 'Pause'); big.hidden = !p; }
+    function setPlayIcons() { var p = v.paused || v.ended; pp.innerHTML = p ? IC.play : IC.pause; pp.setAttribute('aria-label', p ? 'Play' : 'Pause'); big.innerHTML = p ? IC.play : IC.pause; big.setAttribute('aria-label', p ? 'Play' : 'Pause'); big.hidden = !p && !coarse; }
     function play() {
       if (!started) { started = true; if (wantLoc) env.locate(); }
       v.play().catch(function () {});
@@ -379,19 +382,37 @@
     v.addEventListener('play', setPlayIcons); v.addEventListener('pause', setPlayIcons); v.addEventListener('ended', setPlayIcons);
     v.addEventListener('loadedmetadata', function () { if (v.duration === Infinity) { fixDur = true; v.currentTime = 1e7; } frame(); });
     v.addEventListener('durationchange', function () { if (fixDur && isFinite(v.duration)) { fixDur = false; v.currentTime = 0; } });
-    big.onclick = play; pp.onclick = toggle;
-    v.addEventListener('click', toggle);
+    big.onclick = function () { toggle(); wake(); }; pp.onclick = function () { toggle(); wake(); };
+    /* on a phone: tap shows or hides the controls, double-tap a side skips 10 seconds */
+    var lastTap = 0, tapT = 0;
+    function skip(d) { v.currentTime = Math.max(0, Math.min(dur(), v.currentTime + d)); var b = q('.vw-skip.' + (d < 0 ? 'l' : 'r')); b.classList.add('on'); setTimeout(function () { b.classList.remove('on'); }, 450); }
+    v.addEventListener('click', function (e) {
+      if (!coarse) return toggle();
+      var now = Date.now(), r = stage.getBoundingClientRect(), side = e.clientX - r.left < r.width / 3 ? -1 : e.clientX - r.left > r.width * 2 / 3 ? 1 : 0;
+      if (side && now - lastTap < 320) { clearTimeout(tapT); lastTap = now; skip(side * 10); return; }
+      lastTap = now; clearTimeout(tapT);
+      tapT = setTimeout(function () { if (root.classList.contains('idle') || v.paused) wake(); else { clearTimeout(idleT); root.classList.add('idle'); } }, side ? 300 : 0);
+    });
     seek.addEventListener('input', function () { scrub = true; if (dur()) v.currentTime = seek.value / 1000 * dur(); });
     seek.addEventListener('change', function () { scrub = false; });
     mu.onclick = function () { v.muted = !v.muted; mu.innerHTML = v.muted ? IC.mute : IC.vol; };
-    fsB.onclick = function () { try { document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen(); } catch (x) {} };
-    function wake() { stage.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(function () { if (!v.paused) stage.classList.add('idle'); }, 2600); }
-    stage.addEventListener('mousemove', wake); stage.addEventListener('touchstart', wake, { passive: true }); v.addEventListener('pause', wake);
+    function goFake(on) { fake = on; root.classList.toggle('fake', on); size(); }
+    fsB.onclick = function () {
+      if (fake) return goFake(false);
+      if (fsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (x) {} return; }
+      var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      var land = function () { try { if (W > H) screen.orientation.lock('landscape').catch(function () {}); } catch (x) {} };
+      if (!req) return goFake(true);
+      try { var p = req.call(stage); if (p && p.then) p.then(land, function () { goFake(true); }); else land(); } catch (x) { goFake(true); }
+    };
+    function wake() { root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(function () { if (!v.paused) root.classList.add('idle'); }, coarse ? 3200 : 2600); }
+    stage.addEventListener('mousemove', function () { if (!coarse) wake(); }); q('.vw-ctl').addEventListener('touchstart', wake, { passive: true }); v.addEventListener('pause', wake); v.addEventListener('play', wake);
     document.addEventListener('keydown', function (e) {
       if (e.target === seek && /Arrow/.test(e.key)) return;
       var k = e.key.toLowerCase();
       if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); }
       else if (k === 'f') fsB.onclick();
+      else if (k === 'escape' && fake) goFake(false);
       else if (k === 'm') mu.onclick();
       else if (k === 'arrowright') v.currentTime = Math.min(dur(), v.currentTime + 5);
       else if (k === 'arrowleft') v.currentTime = Math.max(0, v.currentTime - 5);
