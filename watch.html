@@ -163,6 +163,16 @@
     ctx.restore();
   }
 
+  /* the box a text clip covers when it's at rest, for clicking and dragging it in the editor */
+  function textBox(ctx, c, W, H, env) {
+    var T = c.tx, p = c.p, k = H / 720, size = T.size * k, sc = p.scale / 100, bw = 0;
+    var lines = (fill(T.text, env) || ' ').split('\n');
+    ctx.save(); ctx.font = (T.italic ? 'italic ' : '') + T.weight + ' ' + size + 'px \"' + T.font + '\", Manrope, sans-serif';
+    lines.forEach(function (x) { bw = Math.max(bw, ctx.measureText(x).width); }); ctx.restore();
+    var px = Math.max(size * 0.38, 10 * k), py = Math.max(size * 0.2, 8 * k);
+    return { cx: W / 2 + p.x / 100 * W, cy: H / 2 + p.y / 100 * H, w: (bw + px * 2) * sc, h: (lines.length * size * 1.15 + py * 2) * sc, rot: p.rot };
+  }
+
   /* ---------- map of the viewer's spot ---------- */
   var DEF_MAP = { style: 'k', zoom: 17, w: 56, h: 64, radius: 18, border: 5, borderColor: '#ffffff', arrow: true, arrowColor: '#ff2d2d', label: '{address}', labelSize: 30, labelColor: '#ffffff', labelBg: '#000000', labelBgA: 70 };
   function mapGeom(c, t, W, H) {
@@ -395,7 +405,7 @@
   }
 
   G.CL = { TOKENS: TOKENS, ANIMS: ANIMS, DEF_MAP: DEF_MAP, makeEnv: makeEnv, fill: fill, tokensIn: tokensIn, isLive: isLive, needsLocation: needsLocation,
-    drawText: drawText, drawMap: drawMap, mapURL: mapURL, viewer: viewer, VIEWER_CSS: VIEWER_CSS };
+    drawText: drawText, textBox: textBox, mapGeom: mapGeom, drawMap: drawMap, mapURL: mapURL, viewer: viewer, VIEWER_CSS: VIEWER_CSS };
 })(window);
 </script>
 <script>(function(){var m=/[?&]v=([a-z0-9]{4,32})/i.exec(location.search),base=location.pathname.replace(/[^\/]*$/,'');

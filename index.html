@@ -226,6 +226,7 @@ input[type=range]{accent-color:var(--acc)}
 .links span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .links a{grid-row:2;color:var(--mut)!important;font:500 11.5px "JetBrains Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .links .chip{grid-row:1/3;grid-column:2}
+#cv{touch-action:none}
 </style>
 </head>
 <body>
@@ -475,6 +476,16 @@ input[type=range]{accent-color:var(--acc)}
     ctx.restore();
   }
 
+  /* the box a text clip covers when it's at rest, for clicking and dragging it in the editor */
+  function textBox(ctx, c, W, H, env) {
+    var T = c.tx, p = c.p, k = H / 720, size = T.size * k, sc = p.scale / 100, bw = 0;
+    var lines = (fill(T.text, env) || ' ').split('\n');
+    ctx.save(); ctx.font = (T.italic ? 'italic ' : '') + T.weight + ' ' + size + 'px \"' + T.font + '\", Manrope, sans-serif';
+    lines.forEach(function (x) { bw = Math.max(bw, ctx.measureText(x).width); }); ctx.restore();
+    var px = Math.max(size * 0.38, 10 * k), py = Math.max(size * 0.2, 8 * k);
+    return { cx: W / 2 + p.x / 100 * W, cy: H / 2 + p.y / 100 * H, w: (bw + px * 2) * sc, h: (lines.length * size * 1.15 + py * 2) * sc, rot: p.rot };
+  }
+
   /* ---------- map of the viewer's spot ---------- */
   var DEF_MAP = { style: 'k', zoom: 17, w: 56, h: 64, radius: 18, border: 5, borderColor: '#ffffff', arrow: true, arrowColor: '#ff2d2d', label: '{address}', labelSize: 30, labelColor: '#ffffff', labelBg: '#000000', labelBgA: 70 };
   function mapGeom(c, t, W, H) {
@@ -707,7 +718,7 @@ input[type=range]{accent-color:var(--acc)}
   }
 
   G.CL = { TOKENS: TOKENS, ANIMS: ANIMS, DEF_MAP: DEF_MAP, makeEnv: makeEnv, fill: fill, tokensIn: tokensIn, isLive: isLive, needsLocation: needsLocation,
-    drawText: drawText, drawMap: drawMap, mapURL: mapURL, viewer: viewer, VIEWER_CSS: VIEWER_CSS };
+    drawText: drawText, textBox: textBox, mapGeom: mapGeom, drawMap: drawMap, mapURL: mapURL, viewer: viewer, VIEWER_CSS: VIEWER_CSS };
 })(window);
 </script>
 <script>
@@ -1189,7 +1200,7 @@ function drawOrder() {
   for (let i = S.tracks.length - 1; i >= 0; i--) { const tr = S.tracks[i]; if (tr.kind === 'a' || tr.hide) continue; for (const c of S.clips) if (c.track === tr.id) out.push(c); }
   return out;
 }
-function draw() {
+function draw(clean) {
   const W = cv.width, H = cv.height, webPass = EXP && EXP.web;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -1201,6 +1212,7 @@ function draw() {
     else if (c.kind === 'map') CL.drawMap(ctx, c, S.t, W, H, ENV, true);
     else drawVisual(c);
   }
+  if (!clean && !EXP) drawGuides();
   $('#empty') && ($('#empty').hidden = S.clips.length > 0);
 }
 function play() {
@@ -1252,6 +1264,78 @@ function tick() {
   if (!S.playing && performance.now() - lastLiveDraw > 1000) { lastLiveDraw = performance.now(); if (S.clips.some(c => CL.isLive(c) && S.t >= c.start && S.t < c.start + c.dur)) dirty = true; }
 }
 let lastLiveDraw = 0;
+
+/* ---------- move things by dragging them on the preview ---------- */
+function boxOf(c) {
+  const W = cv.width, H = cv.height, p = c.p;
+  if (c.kind === 'text') return CL.textBox(ctx, c, W, H, ENV);
+  if (c.kind === 'map') { const g = CL.mapGeom(c, S.t, W, H); return { cx: g.cx, cy: g.cy, w: g.w, h: g.h, rot: p.rot }; }
+  const m = media(c.mediaId); if (!m || m.kind === 'audio') return null;
+  let sw = m.w, sh = m.h; const r = els.get(c.id); if (r && r.el.videoWidth) { sw = r.el.videoWidth; sh = r.el.videoHeight; }
+  if (!sw || !sh) return null;
+  let w, h;
+  if (p.fit === 'stretch') { w = W * p.scale / 100; h = H * p.scale / 100; }
+  else { const f = (p.fit === 'cover' ? Math.max(W / sw, H / sh) : Math.min(W / sw, H / sh)) * p.scale / 100; w = sw * f; h = sh * f; }
+  return { cx: W / 2 + p.x / 100 * W, cy: H / 2 + p.y / 100 * H, w, h, rot: p.rot };
+}
+function inBox(b, x, y) {
+  const a = -b.rot * Math.PI / 180, dx = x - b.cx, dy = y - b.cy;
+  return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= b.w / 2 && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= b.h / 2;
+}
+function cvPoint(e) {
+  const r = cv.getBoundingClientRect(), s = Math.min(r.width / cv.width, r.height / cv.height);
+  return [(e.clientX - r.left - (r.width - cv.width * s) / 2) / s, (e.clientY - r.top - (r.height - cv.height * s) / 2) / s, s];
+}
+/* text and maps sit above pictures and videos, so they're picked first */
+function hitAt(x, y) {
+  const vis = drawOrder().filter(c => S.t >= c.start && S.t < c.start + c.dur && !track(c.track).lock).reverse();
+  const pick = list => list.find(c => { const b = boxOf(c); return b && inBox(b, x, y); });
+  return pick(vis.filter(c => c.kind === 'text' || c.kind === 'map')) || pick(vis.filter(c => c.kind !== 'text' && c.kind !== 'map'));
+}
+let pv = null;
+function drawGuides() {
+  const c = selClip(); if (!c || S.t < c.start || S.t >= c.start + c.dur || (track(c.track) || {}).hide) return;
+  const b = boxOf(c); if (!b) return;
+  const W = cv.width, H = cv.height, k = H / 720;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none';
+  if (pv && pv.moved) {
+    ctx.strokeStyle = '#ff4f5e'; ctx.lineWidth = 1.5 * k;
+    if (pv.snapX) { ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); }
+    if (pv.snapY) { ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke(); }
+  }
+  ctx.translate(b.cx, b.cy); ctx.rotate(b.rot * Math.PI / 180);
+  ctx.lineWidth = 2 * k; ctx.setLineDash([9 * k, 6 * k]);
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
+  ctx.lineDashOffset = 9 * k; ctx.strokeStyle = '#fff'; ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
+  ctx.restore();
+}
+cv.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || EXP) return;
+  const [x, y, s] = cvPoint(e), c = hitAt(x, y);
+  if (!c) { if (S.sel.size) { S.sel.clear(); renderSel(); renderInsp(); } return; }
+  if (S.playing) pause();
+  if (!S.sel.has(c.id) || S.sel.size > 1) { S.sel = new Set([c.id]); renderSel(); renderInsp(); }
+  pv = { id: c.id, x0: e.clientX, y0: e.clientY, px: c.p.x, py: c.p.y, s, before: stateStr(), moved: false };
+  cv.setPointerCapture(e.pointerId); e.preventDefault(); dirty = true;
+});
+cv.addEventListener('pointermove', e => {
+  if (!pv) { if (!EXP) { const [x, y] = cvPoint(e); cv.style.cursor = hitAt(x, y) ? 'move' : ''; } return; }
+  const c = clip(pv.id); if (!c) return;
+  if (!pv.moved && Math.hypot(e.clientX - pv.x0, e.clientY - pv.y0) < 3) return;
+  pv.moved = true;
+  let nx = pv.px + (e.clientX - pv.x0) / pv.s / cv.width * 100, ny = pv.py + (e.clientY - pv.y0) / pv.s / cv.height * 100;
+  /* snaps to the middle; hold Alt to place it freely */
+  pv.snapX = !e.altKey && Math.abs(nx) < 1.2; pv.snapY = !e.altKey && Math.abs(ny) < 1.6;
+  c.p.x = pv.snapX ? 0 : Math.round(nx * 10) / 10; c.p.y = pv.snapY ? 0 : Math.round(ny * 10) / 10;
+  dirty = true;
+});
+const endPv = () => {
+  if (!pv) return;
+  const d = pv; pv = null; dirty = true;
+  if (d.moved && stateStr() !== d.before) { pushUndo(d.before); save(); renderInsp(); }
+};
+cv.addEventListener('pointerup', endPv);
+cv.addEventListener('pointercancel', endPv);
 
 /* ---------- timeline ---------- */
 const tls = $('#tls');
@@ -1315,7 +1399,7 @@ function drawWaves() {
     for (let px = 0; px < W; px += 2) { const v = m.peaks[Math.floor((c.in + px / W * span) * PR)] || 0, hh = Math.max(1, v * H * 0.92 * gain); x.fillRect(px, (H - hh) / 2, 1.5, hh); }
   }
 }
-function renderSel() { for (const el of $$('.clip', tls)) el.classList.toggle('sel', S.sel.has(el.dataset.id)); }
+function renderSel() { dirty = true; for (const el of $$('.clip', tls)) el.classList.toggle('sel', S.sel.has(el.dataset.id)); }
 const xToT = e => { const r = tls.getBoundingClientRect(); return (e.clientX - r.left + tls.scrollLeft - HW()) / S.zoom; };
 function snapT(t, excl, len) {
   if (!S.snap) return t;
@@ -1448,7 +1532,7 @@ function insertToken(tok) {
 }
 let lastCaret = null;
 function renderStaticTabs() {
-  $('#tab-text').innerHTML = `<p class="hint">Click to add a text clip at the playhead. Edit the words, font and color in the inspector.</p><div class="plist">${TEXT_PRESETS.map((p, i) =>
+  $('#tab-text').innerHTML = `<p class="hint">Click to add a text clip at the playhead. Edit the words, font and color in the inspector, and drag it on the video to move it.</p><div class="plist">${TEXT_PRESETS.map((p, i) =>
     `<button class="pc" type="button" data-tp="${i}"><b style="font-family:'${p.t.font || 'Manrope'}';${p.t.color ? 'color:' + p.t.color : ''}">${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}</div>`;
   $('#tab-live').innerHTML = `<p class="hint">Live text shows <b>each viewer's own</b> battery, address, time and more when they watch your website. Here you see your own. Style and animate it like any text.</p>
     <button class="pc map" type="button" data-map="1"><b>Map with an arrow</b><span>A Google Maps view of where the viewer is, with a pin, an arrow and their address</span></button>
@@ -1607,7 +1691,7 @@ $('.transport').addEventListener('click', e => {
 $('#bPlay').onclick = toggle;
 $('#bSafe').onclick = () => { $('#safe').hidden = !$('#safe').hidden; $('#bSafe').classList.toggle('on', !$('#safe').hidden); };
 $('#bFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : $('.mon').requestFullscreen().catch(() => toast('Full screen is blocked here')); } catch (e) { toast('Full screen is blocked here'); } };
-$('#bFrame').onclick = () => { dirty = true; draw(); cv.toBlob(b => b && saveFile(fileSafe(S.name) + '-' + tc(S.t).replace(/:/g, '-') + '.png', b), 'image/png'); };
+$('#bFrame').onclick = () => { dirty = true; draw(true); cv.toBlob(b => b && saveFile(fileSafe(S.name) + '-' + tc(S.t).replace(/:/g, '-') + '.png', b), 'image/png'); };
 $('#bImport').onclick = () => $('#file').click();
 $('#file').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await importFiles(f); };
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
